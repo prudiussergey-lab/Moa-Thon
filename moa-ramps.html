@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="MOA Rampe" />
+  <meta name="theme-color" content="#0d0d0d" />
+  <title>MOA Rampe-Sorter</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background: #0d0d0d;
+      font-family: 'Courier New', monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 28px 16px 60px;
+      color: #fff;
+    }
+    .subtitle { font-size: 11px; color: #555; letter-spacing: 4px; margin-bottom: 8px; text-transform: uppercase; }
+    h1 { font-size: 22px; font-weight: 900; margin-bottom: 28px; letter-spacing: 1px; }
+    .search-wrap { width: 100%; max-width: 420px; position: relative; margin-bottom: 4px; }
+    input {
+      width: 100%; padding: 16px 44px 16px 18px; font-size: 18px;
+      font-family: 'Courier New', monospace; background: #1a1a1a;
+      border: 2px solid #333; border-radius: 12px; color: #fff; outline: none; transition: border 0.2s;
+    }
+    input:focus { border-color: #888; }
+    input::placeholder { color: #444; }
+    #clear-btn {
+      position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+      background: none; border: none; color: #888; font-size: 18px; cursor: pointer; display: none;
+    }
+    .dropdown {
+      width: 100%; max-width: 420px; background: #1a1a1a; border: 2px solid #2a2a2a;
+      border-radius: 12px; overflow: hidden; display: none; margin-top: 6px; margin-bottom: 16px;
+      max-height: 340px; overflow-y: auto;
+    }
+    .dropdown-item {
+      padding: 14px 18px; cursor: pointer; border-bottom: 1px solid #222;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .dropdown-item:last-child { border-bottom: none; }
+    .dropdown-item:active { background: #252525; }
+    .store { font-size: 15px; color: #fff; }
+    .badge {
+      font-size: 14px; font-weight: 900; padding: 4px 12px;
+      border-radius: 6px; min-width: 36px; text-align: center; border: 1px solid;
+    }
+    .result {
+      width: 100%; max-width: 420px; border-radius: 16px; padding: 32px 24px;
+      text-align: center; display: none; border: 3px solid; margin-bottom: 20px;
+      animation: pop 0.2s ease;
+    }
+    .ramp-label { font-size: 13px; letter-spacing: 3px; margin-bottom: 8px; }
+    .ramp-num { font-size: 110px; font-weight: 900; line-height: 1; margin-bottom: 6px; }
+    .ramp-zone { font-size: 22px; font-weight: 900; letter-spacing: 2px; }
+    .store-name { font-size: 14px; color: #aaa; margin-top: 12px; }
+    .store-loc { font-size: 12px; color: #555; margin-top: 4px; }
+    .legend { width: 100%; max-width: 420px; margin-top: 28px; }
+    .legend-title { font-size: 11px; color: #444; letter-spacing: 3px; margin-bottom: 12px; text-transform: uppercase; }
+    .legend-item {
+      display: flex; align-items: center; gap: 12px; padding: 12px 14px;
+      margin-bottom: 8px; background: #111; border-radius: 8px; border-left: 4px solid;
+    }
+    .legend-num { font-size: 22px; font-weight: 900; min-width: 28px; }
+    .legend-text { color: #ccc; font-size: 13px; line-height: 1.5; }
+    .legend-name { font-weight: 900; font-size: 15px; }
+    @keyframes pop { 0% { transform: scale(0.95); opacity: 0.5; } 100% { transform: scale(1); opacity: 1; } }
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: #111; }
+    ::-webkit-scrollbar-thumb { background: #333; border-radius: 2px; }
+  </style>
+</head>
+<body>
+
+<div class="subtitle">Thon Senter Moa</div>
+<h1>📦 RAMPE-SORTER</h1>
+
+<div class="search-wrap">
+  <input type="text" id="search" placeholder="Skriv butikknavn..." autocomplete="off" autocorrect="off" spellcheck="false" />
+  <button id="clear-btn" onclick="clearSearch()">✕</button>
+</div>
+
+<div class="dropdown" id="dropdown"></div>
+
+<div class="result" id="result">
+  <div class="ramp-label" id="r-label">RAMPE</div>
+  <div class="ramp-num" id="r-num"></div>
+  <div class="ramp-zone" id="r-zone"></div>
+  <div class="store-name" id="r-store"></div>
+  <div class="store-loc" id="r-loc"></div>
+</div>
+
+<div class="legend">
+  <div class="legend-title">Oversikt</div>
+  <div class="legend-item" style="border-color:#4fc3f7">
+    <span class="legend-num" style="color:#4fc3f7">1</span>
+    <div class="legend-text"><div class="legend-name" style="color:#4fc3f7">XXL</div>Innkjøring ved XXL / Nord</div>
+  </div>
+  <div class="legend-item" style="border-color:#69f0ae">
+    <span class="legend-num" style="color:#69f0ae">2</span>
+    <div class="legend-text"><div class="legend-name" style="color:#69f0ae">Power / McDonald's</div>Lanesvegen 51 / Øst</div>
+  </div>
+  <div class="legend-item" style="border-color:#ff7043">
+    <span class="legend-num" style="color:#ff7043">3</span>
+    <div class="legend-text"><div class="legend-name" style="color:#ff7043">Ny Moa / Vinmonopolet</div>Innkjøring fra siden / kode 066</div>
+  </div>
+  <div class="legend-item" style="border-color:#ce93d8">
+    <span class="legend-num" style="color:#ce93d8">4</span>
+    <div class="legend-text"><div class="legend-name" style="color:#ce93d8">Gammel Moa / Vei til Egon</div>Innkjøring ved Eurospar</div>
+  </div>
+</div>
+
+<script>
+const ramps = {
+  1: { bg: "#0d2137", accent: "#4fc3f7", label: "XXL" },
+  2: { bg: "#0d2117", accent: "#69f0ae", label: "POWER / McDONALD'S" },
+  3: { bg: "#2a0e0e", accent: "#ff7043", label: "NY MOA / VINMONOPOLET" },
+  4: { bg: "#1a0d2a", accent: "#ce93d8", label: "GAMMEL MOA / EGON" },
+};
+
+const stores = [
+  ["7ocean", 1, "4. etg. øst Brofestebygget"],
+  ["ARK Bokhandel", 1, "1. etg. nord"],
+  ["Aseco Gull & Sølv", 1, "1. etg. nord"],
+  ["Avarn Security", 1, "1. etg. nord"],
+  ["b.young", 1, "1. etg. nord"],
+  ["Barnas Hus", 1, "1. etg. nord"],
+  ["Big Bite Nord", 1, "2. etg. nord"],
+  ["Cancam Nord", 1, "2. etg. nord"],
+  ["Carlings", 1, "2. etg. nord"],
+  ["Clas Ohlson", 1, "2. etg. nord"],
+  ["Cubus", 1, "2. etg. nord"],
+  ["Din Sko", 1, "1. etg. nord"],
+  ["Dressmann", 1, "2. etg. nord"],
+  ["Dressmann XL", 1, "2. etg. nord"],
+  ["Funny Nord", 1, "1. etg. nord"],
+  ["Kappahl", 1, "1. etg. nord"],
+  ["Kicks Nord", 1, "2. etg. nord"],
+  ["Luggen Hårstudio", 1, "1. etg. nord"],
+  ["Marucha", 1, "1. etg. nord"],
+  ["Moa Let's Eat", 1, "2. etg. nord"],
+  ["Moa Systue", 1, "1. etg. nord"],
+  ["Morris", 1, "1. etg. nord"],
+  ["Musti", 1, "1. etg. nord"],
+  ["Narvesen", 1, "1. etg. nord"],
+  ["Nøtteblanderen", 1, "2. etg. nord"],
+  ["Outland", 1, "2. etg. nord"],
+  ["Panduro", 1, "2. etg. nord"],
+  ["Peppes Pizza", 1, "1. etg. nord"],
+  ["Princess", 1, "2. etg. nord"],
+  ["Rusta", 1, "2. etg. nord"],
+  ["Spisestua", 1, "1. etg. nord"],
+  ["Sunkost", 1, "1. etg. nord"],
+  ["Thai Thai", 1, "1. etg. nord"],
+  ["Urmaker Karlsson", 1, "2. etg. nord"],
+  ["Valaker Bakeri Nord", 1, "1. etg. nord"],
+  ["Vero Moda", 1, "1. etg. nord"],
+  ["Vitusapotek Nord", 1, "1. etg. nord"],
+  ["XXL", 1, "2. etg. nord"],
+  ["Zizzi", 1, "1. etg. nord"],
+  ["Aerly", 2, "1. etg. øst"],
+  ["Apotek 1 Øst", 2, "1. etg. øst"],
+  ["B&A Software", 2, "2. etg. øst"],
+  ["Bagorama", 2, "1. etg. øst"],
+  ["Best Kids", 2, "2. etg. øst"],
+  ["Big Bite Øst", 2, "1. etg. øst"],
+  ["Bik Bok Øst", 2, "1. etg. øst"],
+  ["Blomz Accessories", 2, "1. etg. øst"],
+  ["Brilleland", 2, "2. etg. øst"],
+  ["Eplehuset", 2, "1. etg. øst"],
+  ["Extra Leker", 2, "2. etg. øst"],
+  ["Floyd", 2, "2. etg. øst"],
+  ["Fredrik & Louisa", 2, "1. etg. øst"],
+  ["GinaTricot", 2, "2. etg. øst"],
+  ["Glitter", 2, "2. etg. øst"],
+  ["H&M", 2, "1-2. etg. øst"],
+  ["Jack & Jones", 2, "2. etg. øst"],
+  ["Jens Hoff Garn & Idé", 2, "1. etg. øst"],
+  ["Kicks Øst", 2, "2. etg. øst"],
+  ["Kid Interiør", 2, "1. og 3. etg. øst"],
+  ["Kremmerhuset", 2, "1. etg. øst"],
+  ["Lagerhaus", 2, "1. etg. øst"],
+  ["Lampehuset", 2, "1. etg. øst"],
+  ["Lindex", 2, "2. etg. øst"],
+  ["McDonald's", 2, "1. etg. øst"],
+  ["Meet & Eat", 2, "3. etg. øst"],
+  ["Mestergull", 2, "2. etg. øst"],
+  ["New Yorker", 2, "2. etg. øst"],
+  ["Nikita Hair Øst", 2, "1. etg. øst"],
+  ["Norli Øst", 2, "1. etg. øst"],
+  ["Partyland", 2, "1. etg. øst"],
+  ["Power", 2, "1. etg. øst"],
+  ["Rema 1000", 2, "1. etg. øst"],
+  ["Replab", 2, "1. etg. øst"],
+  ["Ringo", 2, "2. etg. øst"],
+  ["Skoringen", 2, "2. etg. øst"],
+  ["Street One", 2, "1. etg. øst"],
+  ["Søstrene Grene", 2, "2. etg. øst"],
+  ["Telia Øst", 2, "1. etg. øst"],
+  ["Valaker Bakeri Øst", 2, "1. etg. øst"],
+  ["VetXL", 2, "1. etg. øst"],
+  ["Vita", 2, "1. etg. øst"],
+  ["Zavanna", 2, "2. etg. øst"],
+  ["Anton Sport", 3, "2. etg. syd"],
+  ["Bertoni", 3, "2. etg. syd"],
+  ["Bik Bok Syd", 3, "2. etg. syd"],
+  ["Bingo AMFI Moa", 3, "2. etg. syd"],
+  ["BliVakker", 3, "2. etg. syd nybygg"],
+  ["Brando", 3, "2. etg. syd nybygg"],
+  ["Braud Håndverksbakeri", 3, "2. etg. syd"],
+  ["Cancam Syd", 3, "2. etg. syd"],
+  ["Dale Concept Store", 3, "2. etg. syd nybygg"],
+  ["Decades", 3, "2. etg. syd nybygg"],
+  ["Egon", 3, "1. etg. syd nybygg"],
+  ["Espresso House", 3, "1. etg. syd nybygg"],
+  ["Eurosko", 3, "2. etg. syd nybygg"],
+  ["Feel", 3, "2. etg. syd nybygg"],
+  ["Jordbærpikene", 3, "2. etg. syd nybygg"],
+  ["Junkyard", 3, "1. etg. syd nybygg"],
+  ["Levi's Store", 3, "1. etg. syd nybygg"],
+  ["Lexington Outlet Store", 3, "2. etg. syd nybygg"],
+  ["Mango", 3, "2. etg. syd nybygg"],
+  ["Modo", 3, "2. etg. syd"],
+  ["Nille", 3, "2. etg. syd"],
+  ["Norrøna", 3, "2. etg. syd nybygg"],
+  ["Odeon Kino", 3, "3. etg. syd"],
+  ["Oliviers & Co", 3, "1. etg. syd nybygg"],
+  ["Only", 3, "2. etg. syd nybygg"],
+  ["Rituals", 3, "2. etg. syd nybygg"],
+  ["Sabrura Sticks & Sushi", 3, "1. etg. syd nybygg"],
+  ["Shoe Gallery", 3, "2. etg. syd nybygg"],
+  ["SmoothieXchange", 3, "1. etg. syd nybygg"],
+  ["Sport Outlet", 3, "2. etg. syd"],
+  ["Stormberg", 3, "2. etg. syd"],
+  ["Triumph", 3, "1. etg. syd"],
+  ["VIC", 3, "2. etg. syd nybygg"],
+  ["Vinmonopolet", 3, "1. etg. syd"],
+  ["Vitusapotek Syd", 3, "1. etg. syd nybygg"],
+  ["Volt", 3, "2. etg. nord"],
+  ["Zplitt Frisør", 3, "2. etg. syd nybygg"],
+  ["Apotek 1 Syd", 4, "1. etg. syd"],
+  ["Bjørklund", 4, "1. etg. syd"],
+  ["Change Lingerie", 4, "1. etg. syd"],
+  ["Chess Frisør", 4, "1. etg. syd"],
+  ["Chris", 4, "1. etg. syd"],
+  ["Christiania Belysning", 4, "1. etg. syd"],
+  ["EDELT Stokkeholm", 4, "1. etg. syd"],
+  ["Elkjøp", 4, "1. etg. syd"],
+  ["Eurospar", 4, "1. etg. syd"],
+  ["Floriss", 4, "1. etg. syd"],
+  ["Jernia", 4, "1. etg. syd"],
+  ["Kjell & Company", 4, "1. etg. syd"],
+  ["Life", 4, "1. etg. syd"],
+  ["Nikita Hair Syd", 4, "1. etg. syd"],
+  ["Norli Moa Syd", 4, "1. etg. syd"],
+  ["Normal", 4, "1. etg. syd"],
+  ["PetXL", 4, "1. etg. syd"],
+  ["Platou Sport", 4, "1. etg. syd"],
+  ["Scan Asian Shop", 4, "1. etg. syd"],
+  ["Selected", 4, "1. etg. syd"],
+  ["Specsavers", 4, "2. etg. syd"],
+  ["Sprell", 4, "1. etg. syd"],
+  ["Svarstad", 4, "1. etg. syd"],
+  ["Synsam", 4, "1. etg. syd"],
+  ["Telenorbutikken", 4, "1. etg. syd"],
+  ["Valaker Bakeri Syd", 4, "1. etg. syd"],
+  ["Vila", 4, "1. etg. syd"],
+  ["Zoo-1", 4, "1. etg. syd"],
+];
+
+const searchEl  = document.getElementById("search");
+const clearBtn  = document.getElementById("clear-btn");
+const dropdown  = document.getElementById("dropdown");
+const resultEl  = document.getElementById("result");
+
+searchEl.addEventListener("input", function() {
+  const q = this.value.toLowerCase().trim();
+  clearBtn.style.display = q ? "block" : "none";
+  resultEl.style.display = "none";
+  showDropdown(q);
+});
+
+function showDropdown(q) {
+  if (q.length < 1) { dropdown.style.display = "none"; dropdown.innerHTML = ""; return; }
+  const matches = stores.filter(s => s[0].toLowerCase().includes(q)).slice(0, 12);
+  if (!matches.length) { dropdown.style.display = "none"; dropdown.innerHTML = ""; return; }
+  dropdown.innerHTML = matches.map(([name, ramp, loc]) => {
+    const r = ramps[ramp];
+    const esc = name.replace(/'/g, "\\'").replace(/"/g, "&quot;");
+    const escLoc = loc.replace(/'/g, "\\'");
+    return `<div class="dropdown-item" onclick="selectStore('${esc}',${ramp},'${escLoc}')">
+      <span class="store">${name}</span>
+      <span class="badge" style="color:${r.accent};border-color:${r.accent}44;background:${r.accent}18">${ramp}</span>
+    </div>`;
+  }).join("");
+  dropdown.style.display = "block";
+}
+
+function selectStore(name, ramp, loc) {
+  const r = ramps[ramp];
+  searchEl.value = name;
+  clearBtn.style.display = "block";
+  dropdown.style.display = "none";
+  dropdown.innerHTML = "";
+  resultEl.style.background = r.bg;
+  resultEl.style.borderColor = r.accent;
+  document.getElementById("r-label").style.color = r.accent;
+  document.getElementById("r-num").style.color = r.accent;
+  document.getElementById("r-num").textContent = ramp;
+  document.getElementById("r-zone").textContent = r.label;
+  document.getElementById("r-zone").style.color = r.accent;
+  document.getElementById("r-store").textContent = name;
+  document.getElementById("r-loc").textContent = loc;
+  resultEl.style.display = "block";
+  resultEl.style.animation = "none";
+  resultEl.offsetHeight;
+  resultEl.style.animation = "pop 0.2s ease";
+}
+
+function clearSearch() {
+  searchEl.value = "";
+  clearBtn.style.display = "none";
+  dropdown.style.display = "none";
+  dropdown.innerHTML = "";
+  resultEl.style.display = "none";
+  searchEl.focus();
+}
+
+document.addEventListener("click", function(e) {
+  if (!e.target.closest(".search-wrap") && !e.target.closest("#dropdown")) {
+    dropdown.style.display = "none";
+  }
+});
+</script>
+</body>
+</html>
